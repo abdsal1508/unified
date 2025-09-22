@@ -1,0 +1,35 @@
+{% extends "admin/base_site.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 20px auto; padding: 20px; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+    <h1>{{ title }}</h1>
+    
+    <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
+        <h3>Workflow Details</h3>
+        <p><strong>Name:</strong> {{ workflow.name }}</p>
+        <p><strong>Description:</strong> {{ workflow.description|default:"No description" }}</p>
+        <p><strong>Steps:</strong> {{ workflow.steps.count }}</p>
+        <p><strong>Last Run:</strong> {{ workflow.last_run|default:"Never" }}</p>
+        <p><strong>Last Status:</strong> {{ workflow.get_last_status_display }}</p>
+    </div>
+    
+    <div style="background: #fff3cd; padding: 15px; border-radius: 8px; margin: 20px 0; border: 1px solid #ffeaa7;">
+        <h4>⚠️ Execution Warning</h4>
+        <p>This will execute the workflow immediately. Make sure you have tested all steps and configured them properly.</p>
+    </div>
+    
+    <form method="post">
+        {% csrf_token %}
+        <div style="text-align: center; margin: 30px 0;">
+            <button type="submit" style="background: #28a745; color: white; padding: 12px 30px; border: none; border-radius: 6px; font-size: 16px; cursor: pointer;">
+                Execute Workflow Now
+            </button>
+            <a href="{% url 'admin:workflow_automation_workflowtemplate_changelist' %}" style="background: #6c757d; color: white; padding: 12px 30px; border: none; border-radius: 6px; font-size: 16px; text-decoration: none; margin-left: 10px; display: inline-block;">
+                Cancel
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

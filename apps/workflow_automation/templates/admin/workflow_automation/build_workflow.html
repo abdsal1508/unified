@@ -1,0 +1,794 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extrahead %}
+<style>
+    .workflow-builder {
+        max-width: 1400px;
+        margin: 20px auto;
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .workflow-header {
+        background: #417690;
+        color: white;
+        padding: 20px;
+        border-radius: 8px 8px 0 0;
+    }
+    
+    .workflow-content {
+        padding: 20px;
+    }
+    
+    .step-container {
+        border: 2px solid #e1e5e9;
+        border-radius: 8px;
+        margin: 15px 0;
+        background: #f8f9fa;
+        position: relative;
+    }
+    
+    .step-header {
+        background: #417690;
+        color: white;
+        padding: 12px 15px;
+        border-radius: 6px 6px 0 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .step-content {
+        padding: 20px;
+    }
+    
+    .step-type-selector {
+        margin-bottom: 15px;
+    }
+    
+    .step-type-selector label {
+        margin-right: 15px;
+        font-weight: bold;
+    }
+    
+    .query-builder-section, .processor-section {
+        display: none;
+    }
+    
+    .query-builder-section.active, .processor-section.active {
+        display: block;
+    }
+    
+    .form-row {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 15px;
+        align-items: center;
+    }
+    
+    .form-group {
+        flex: 1;
+    }
+    
+    .form-group label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: bold;
+        color: #333;
+    }
+    
+    .form-group input, .form-group select, .form-group textarea {
+        width: 100%;
+        padding: 8px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 14px;
+    }
+    
+    .btn {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        text-decoration: none;
+        display: inline-block;
+    }
+    
+    .btn-primary {
+        background: #417690;
+        color: white;
+    }
+    
+    .btn-success {
+        background: #28a745;
+        color: white;
+    }
+    
+    .btn-danger {
+        background: #dc3545;
+        color: white;
+    }
+    
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+    
+    .btn:hover {
+        opacity: 0.9;
+    }
+    
+    .table-selection {
+        display: flex;
+        gap: 20px;
+        margin: 15px 0;
+    }
+    
+    .selection-pane {
+        flex: 1;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 10px;
+        background: white;
+    }
+    
+    .selection-list {
+        max-height: 200px;
+        overflow-y: auto;
+        border: 1px solid #eee;
+        border-radius: 4px;
+    }
+    
+    .selection-item {
+        padding: 8px;
+        cursor: pointer;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .selection-item:hover {
+        background: #f0f8ff;
+    }
+    
+    .selection-item.selected {
+        background: #e3f2fd;
+        font-weight: bold;
+    }
+    
+    .processor-params {
+        background: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 4px;
+        padding: 15px;
+        margin-top: 15px;
+    }
+    
+    .param-row {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 10px;
+        align-items: center;
+    }
+    
+    .remove-step-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: #dc3545;
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 30px;
+        height: 30px;
+        cursor: pointer;
+        font-size: 16px;
+    }
+    
+    .workflow-actions {
+        text-align: center;
+        padding: 20px;
+        border-top: 1px solid #dee2e6;
+        background: #f8f9fa;
+    }
+    
+    .step-arrow {
+        text-align: center;
+        margin: 10px 0;
+        font-size: 24px;
+        color: #417690;
+    }
+    
+    .status-message {
+        padding: 10px;
+        border-radius: 4px;
+        margin: 10px 0;
+        display: none;
+    }
+    
+    .status-success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+    }
+    
+    .status-error {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+    }
+    
+    .query-results {
+        margin-top: 15px;
+        max-height: 300px;
+        overflow: auto;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+    }
+    
+    .query-results table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .query-results th, .query-results td {
+        padding: 8px;
+        border: 1px solid #ddd;
+        text-align: left;
+    }
+    
+    .query-results th {
+        background: #f8f9fa;
+        font-weight: bold;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="workflow-builder">
+    <div class="workflow-header">
+        <h1>{{ title }}</h1>
+        <p>Build your workflow by adding steps. Each step can be a database query or a business logic processor.</p>
+    </div>
+    
+    <div class="workflow-content">
+        <div id="status-message" class="status-message"></div>
+        
+        <div id="steps-container">
+            <!-- Steps will be dynamically added here -->
+        </div>
+        
+        <div class="workflow-actions">
+            <button type="button" class="btn btn-success" onclick="addStep()">+ Add Step</button>
+            <button type="button" class="btn btn-primary" onclick="saveWorkflow()">Save Workflow</button>
+            <button type="button" class="btn btn-secondary" onclick="testWorkflow()">Test Workflow</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let stepCounter = 0;
+let allModels = [];
+let allProcessors = [];
+let workflowSteps = {{ steps_json|safe }};
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    loadModels();
+    loadProcessors();
+    loadExistingSteps();
+});
+
+function loadModels() {
+    fetch('/admin/workflow_automation/workflowtemplate/api/models/')
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                showMessage('Error loading models: ' + data.error, 'error');
+                return;
+            }
+            allModels = data.models;
+        })
+        .catch(error => {
+            showMessage('Error loading models: ' + error.message, 'error');
+        });
+}
+
+function loadProcessors() {
+    fetch('/admin/workflow_automation/workflowtemplate/api/processors/')
+        .then(response => response.json())
+        .then(data => {
+            allProcessors = data.processors;
+        })
+        .catch(error => {
+            showMessage('Error loading processors: ' + error.message, 'error');
+        });
+}
+
+function loadExistingSteps() {
+    workflowSteps.forEach((step, index) => {
+        addStep(step);
+    });
+}
+
+function addStep(existingStep = null) {
+    stepCounter++;
+    const stepId = existingStep ? existingStep.id : `step_${stepCounter}`;
+    const stepOrder = existingStep ? existingStep.order : stepCounter;
+    
+    const stepHtml = `
+        <div class="step-container" id="${stepId}">
+            <button type="button" class="remove-step-btn" onclick="removeStep('${stepId}')">&times;</button>
+            <div class="step-header">
+                <h3>Step ${stepOrder}: <span class="step-name">${existingStep ? existingStep.name : 'New Step'}</span></h3>
+            </div>
+            <div class="step-content">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Step Name:</label>
+                        <input type="text" class="step-name-input" value="${existingStep ? existingStep.name : ''}" onchange="updateStepName('${stepId}', this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>Output Alias:</label>
+                        <input type="text" class="output-alias" value="${existingStep ? existingStep.output_alias : ''}" placeholder="e.g., user_data">
+                    </div>
+                </div>
+                
+                <div class="step-type-selector">
+                    <label>
+                        <input type="radio" name="step_type_${stepId}" value="query" ${!existingStep || existingStep.step_type === 'query' ? 'checked' : ''} onchange="toggleStepType('${stepId}', 'query')">
+                        Database Query
+                    </label>
+                    <label>
+                        <input type="radio" name="step_type_${stepId}" value="processor" ${existingStep && existingStep.step_type === 'processor' ? 'checked' : ''} onchange="toggleStepType('${stepId}', 'processor')">
+                        Business Logic Processor
+                    </label>
+                </div>
+                
+                <div class="query-builder-section ${!existingStep || existingStep.step_type === 'query' ? 'active' : ''}">
+                    <h4>Query Configuration</h4>
+                    <div class="table-selection">
+                        <div class="selection-pane">
+                            <h5>Available Tables</h5>
+                            <input type="text" placeholder="Search tables..." onkeyup="filterTables('${stepId}', this.value)">
+                            <div class="selection-list" id="available-tables-${stepId}"></div>
+                        </div>
+                        <div class="selection-pane">
+                            <h5>Selected Tables</h5>
+                            <div class="selection-list" id="selected-tables-${stepId}"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Limit:</label>
+                            <input type="number" class="query-limit" value="100" min="1" max="5000">
+                        </div>
+                        <div class="form-group">
+                            <button type="button" class="btn btn-primary" onclick="testQuery('${stepId}')">Test Query</button>
+                        </div>
+                    </div>
+                    
+                    <div class="query-results" id="query-results-${stepId}"></div>
+                </div>
+                
+                <div class="processor-section ${existingStep && existingStep.step_type === 'processor' ? 'active' : ''}">
+                    <h4>Processor Configuration</h4>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Select Processor:</label>
+                            <select class="processor-select" onchange="selectProcessor('${stepId}', this.value)">
+                                <option value="">-- Select Processor --</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="processor-params" id="processor-params-${stepId}">
+                        <p>Select a processor to configure parameters</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        ${stepCounter > 1 ? '<div class="step-arrow">↓</div>' : ''}
+    `;
+    
+    document.getElementById('steps-container').insertAdjacentHTML('beforeend', stepHtml);
+    
+    // Initialize the step
+    renderTables(stepId);
+    renderProcessors(stepId);
+    
+    if (existingStep) {
+        loadStepData(stepId, existingStep);
+    }
+}
+
+function removeStep(stepId) {
+    const stepElement = document.getElementById(stepId);
+    if (stepElement) {
+        stepElement.remove();
+        // Remove the arrow after this step if it exists
+        const nextElement = stepElement.nextElementSibling;
+        if (nextElement && nextElement.classList.contains('step-arrow')) {
+            nextElement.remove();
+        }
+    }
+}
+
+function updateStepName(stepId, name) {
+    const stepNameSpan = document.querySelector(`#${stepId} .step-name`);
+    if (stepNameSpan) {
+        stepNameSpan.textContent = name;
+    }
+}
+
+function toggleStepType(stepId, type) {
+    const querySection = document.querySelector(`#${stepId} .query-builder-section`);
+    const processorSection = document.querySelector(`#${stepId} .processor-section`);
+    
+    if (type === 'query') {
+        querySection.classList.add('active');
+        processorSection.classList.remove('active');
+    } else {
+        querySection.classList.remove('active');
+        processorSection.classList.add('active');
+    }
+}
+
+function renderTables(stepId) {
+    const availableTablesDiv = document.getElementById(`available-tables-${stepId}`);
+    if (!availableTablesDiv) return;
+    
+    availableTablesDiv.innerHTML = '';
+    allModels.forEach(model => {
+        const div = document.createElement('div');
+        div.className = 'selection-item';
+        div.textContent = model.displayName;
+        div.onclick = () => selectTable(stepId, model);
+        availableTablesDiv.appendChild(div);
+    });
+}
+
+function renderProcessors(stepId) {
+    const processorSelect = document.querySelector(`#${stepId} .processor-select`);
+    if (!processorSelect) return;
+    
+    // Clear existing options except the first one
+    processorSelect.innerHTML = '<option value="">-- Select Processor --</option>';
+    
+    allProcessors.forEach(processor => {
+        const option = document.createElement('option');
+        option.value = processor.key;
+        option.textContent = processor.name;
+        processorSelect.appendChild(option);
+    });
+}
+
+function selectTable(stepId, model) {
+    const selectedTablesDiv = document.getElementById(`selected-tables-${stepId}`);
+    
+    // Check if already selected
+    const existing = selectedTablesDiv.querySelector(`[data-table="${model.tableName}"]`);
+    if (existing) return;
+    
+    const div = document.createElement('div');
+    div.className = 'selection-item selected';
+    div.setAttribute('data-table', model.tableName);
+    div.innerHTML = `${model.displayName} <button onclick="removeTable('${stepId}', '${model.tableName}')" style="float: right; background: #dc3545; color: white; border: none; border-radius: 3px; padding: 2px 6px;">×</button>`;
+    selectedTablesDiv.appendChild(div);
+}
+
+function removeTable(stepId, tableName) {
+    const selectedTablesDiv = document.getElementById(`selected-tables-${stepId}`);
+    const tableDiv = selectedTablesDiv.querySelector(`[data-table="${tableName}"]`);
+    if (tableDiv) {
+        tableDiv.remove();
+    }
+}
+
+function filterTables(stepId, searchTerm) {
+    const availableTablesDiv = document.getElementById(`available-tables-${stepId}`);
+    const items = availableTablesDiv.querySelectorAll('.selection-item');
+    
+    items.forEach(item => {
+        const text = item.textContent.toLowerCase();
+        if (text.includes(searchTerm.toLowerCase())) {
+            item.style.display = 'block';
+        } else {
+            item.style.display = 'none';
+        }
+    });
+}
+
+function selectProcessor(stepId, processorKey) {
+    const processor = allProcessors.find(p => p.key === processorKey);
+    const paramsDiv = document.getElementById(`processor-params-${stepId}`);
+    
+    if (!processor) {
+        paramsDiv.innerHTML = '<p>Select a processor to configure parameters</p>';
+        return;
+    }
+    
+    let paramsHtml = `<h5>${processor.name}</h5><p>${processor.description}</p>`;
+    
+    if (processor.params && Object.keys(processor.params).length > 0) {
+        paramsHtml += '<div class="params-config">';
+        for (const [paramName, paramDesc] of Object.entries(processor.params)) {
+            paramsHtml += `
+                <div class="param-row">
+                    <label>${paramName}:</label>
+                    <input type="text" class="param-input" data-param="${paramName}" placeholder="${paramDesc}">
+                </div>
+            `;
+        }
+        paramsHtml += '</div>';
+    }
+    
+    paramsDiv.innerHTML = paramsHtml;
+}
+
+function testQuery(stepId) {
+    const selectedTables = getSelectedTables(stepId);
+    const limit = document.querySelector(`#${stepId} .query-limit`).value;
+    
+    if (selectedTables.length === 0) {
+        showMessage('Please select at least one table', 'error');
+        return;
+    }
+    
+    const queryData = {
+        tables: selectedTables,
+        columns: [], // Get all columns for testing
+        joins: [],
+        where: {},
+        groupBy: [],
+        orderBy: [],
+        aggregates: [],
+        selectSubqueries: [],
+        limit: parseInt(limit) || 100
+    };
+    
+    fetch('/admin/workflow_automation/workflowtemplate/api/query/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify(queryData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.error) {
+            showMessage('Query error: ' + data.error, 'error');
+            return;
+        }
+        
+        displayQueryResults(stepId, data.data);
+        showMessage('Query executed successfully', 'success');
+    })
+    .catch(error => {
+        showMessage('Error executing query: ' + error.message, 'error');
+    });
+}
+
+function getSelectedTables(stepId) {
+    const selectedTablesDiv = document.getElementById(`selected-tables-${stepId}`);
+    const tableElements = selectedTablesDiv.querySelectorAll('[data-table]');
+    return Array.from(tableElements).map(el => el.getAttribute('data-table'));
+}
+
+function displayQueryResults(stepId, results) {
+    const resultsDiv = document.getElementById(`query-results-${stepId}`);
+    
+    if (!results || results.length === 0) {
+        resultsDiv.innerHTML = '<p>No results found</p>';
+        return;
+    }
+    
+    let html = '<table><thead><tr>';
+    const columns = Object.keys(results[0]);
+    columns.forEach(col => {
+        html += `<th>${col}</th>`;
+    });
+    html += '</tr></thead><tbody>';
+    
+    results.slice(0, 10).forEach(row => { // Show first 10 rows
+        html += '<tr>';
+        columns.forEach(col => {
+            html += `<td>${row[col] || ''}</td>`;
+        });
+        html += '</tr>';
+    });
+    
+    html += '</tbody></table>';
+    if (results.length > 10) {
+        html += `<p>Showing first 10 of ${results.length} results</p>`;
+    }
+    
+    resultsDiv.innerHTML = html;
+}
+
+function saveWorkflow() {
+    const steps = collectStepsData();
+    
+    fetch(`/admin/workflow_automation/workflowtemplate/{{ workflow.id }}/save-workflow/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({ steps: steps })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.error) {
+            showMessage('Error saving workflow: ' + data.error, 'error');
+            return;
+        }
+        
+        showMessage('Workflow saved successfully!', 'success');
+    })
+    .catch(error => {
+        showMessage('Error saving workflow: ' + error.message, 'error');
+    });
+}
+
+function collectStepsData() {
+    const steps = [];
+    const stepContainers = document.querySelectorAll('.step-container');
+    
+    stepContainers.forEach((container, index) => {
+        const stepId = container.id;
+        const stepName = container.querySelector('.step-name-input').value;
+        const outputAlias = container.querySelector('.output-alias').value;
+        const stepType = container.querySelector(`input[name="step_type_${stepId}"]:checked`).value;
+        
+        const stepData = {
+            name: stepName,
+            step_type: stepType,
+            order: index + 1,
+            output_alias: outputAlias,
+            query_config: {},
+            processor_params: {},
+            input_mapping: {}
+        };
+        
+        if (stepType === 'query') {
+            const selectedTables = getSelectedTables(stepId);
+            const limit = container.querySelector('.query-limit').value;
+            
+            stepData.query_config = {
+                tables: selectedTables,
+                columns: [],
+                joins: [],
+                where: {},
+                groupBy: [],
+                orderBy: [],
+                aggregates: [],
+                selectSubqueries: [],
+                limit: parseInt(limit) || 100
+            };
+        } else if (stepType === 'processor') {
+            const processorSelect = container.querySelector('.processor-select');
+            const processorKey = processorSelect.value;
+            
+            if (processorKey) {
+                stepData.processor_id = processorKey;
+                
+                const paramInputs = container.querySelectorAll('.param-input');
+                const params = {};
+                paramInputs.forEach(input => {
+                    const paramName = input.getAttribute('data-param');
+                    const paramValue = input.value;
+                    if (paramValue) {
+                        try {
+                            params[paramName] = JSON.parse(paramValue);
+                        } catch (e) {
+                            params[paramName] = paramValue;
+                        }
+                    }
+                });
+                stepData.processor_params = params;
+            }
+        }
+        
+        steps.push(stepData);
+    });
+    
+    return steps;
+}
+
+function testWorkflow() {
+    showMessage('Testing workflow functionality...', 'success');
+    // This would execute the workflow in test mode
+}
+
+function loadStepData(stepId, stepData) {
+    // Load existing step data into the form
+    const container = document.getElementById(stepId);
+    
+    // Set step name
+    const nameInput = container.querySelector('.step-name-input');
+    if (nameInput) nameInput.value = stepData.name;
+    
+    // Set output alias
+    const aliasInput = container.querySelector('.output-alias');
+    if (aliasInput) aliasInput.value = stepData.output_alias || '';
+    
+    // Set step type
+    const typeRadio = container.querySelector(`input[name="step_type_${stepId}"][value="${stepData.step_type}"]`);
+    if (typeRadio) {
+        typeRadio.checked = true;
+        toggleStepType(stepId, stepData.step_type);
+    }
+    
+    // Load query config if it's a query step
+    if (stepData.step_type === 'query' && stepData.query_config) {
+        const config = stepData.query_config;
+        
+        // Set limit
+        const limitInput = container.querySelector('.query-limit');
+        if (limitInput) limitInput.value = config.limit || 100;
+        
+        // Set selected tables
+        if (config.tables) {
+            config.tables.forEach(tableName => {
+                const model = allModels.find(m => m.tableName === tableName);
+                if (model) {
+                    selectTable(stepId, model);
+                }
+            });
+        }
+    }
+    
+    // Load processor config if it's a processor step
+    if (stepData.step_type === 'processor' && stepData.processor_id) {
+        const processorSelect = container.querySelector('.processor-select');
+        if (processorSelect) {
+            processorSelect.value = stepData.processor_id;
+            selectProcessor(stepId, stepData.processor_id);
+            
+            // Set processor parameters
+            setTimeout(() => {
+                const paramInputs = container.querySelectorAll('.param-input');
+                paramInputs.forEach(input => {
+                    const paramName = input.getAttribute('data-param');
+                    if (stepData.processor_params && stepData.processor_params[paramName]) {
+                        input.value = JSON.stringify(stepData.processor_params[paramName]);
+                    }
+                });
+            }, 100);
+        }
+    }
+}
+
+function showMessage(message, type) {
+    const messageDiv = document.getElementById('status-message');
+    messageDiv.textContent = message;
+    messageDiv.className = `status-message status-${type}`;
+    messageDiv.style.display = 'block';
+    
+    setTimeout(() => {
+        messageDiv.style.display = 'none';
+    }, 5000);
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+</script>
+{% endblock %}

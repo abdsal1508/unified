@@ -1,0 +1,60 @@
+{% extends "admin/base_site.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div style="max-width: 1200px; margin: 20px auto; padding: 20px; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+    <h1>{{ title }}</h1>
+    
+    <div style="margin: 20px 0;">
+        <a href="{% url 'admin:workflow_automation_workflowtemplate_change' workflow.id %}" style="background: #417690; color: white; padding: 8px 16px; text-decoration: none; border-radius: 4px;">
+            ← Back to Workflow
+        </a>
+    </div>
+    
+    {% if executions %}
+        <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+            <thead>
+                <tr style="background: #f8f9fa;">
+                    <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left;">Started At</th>
+                    <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left;">Completed At</th>
+                    <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left;">Status</th>
+                    <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left;">Duration</th>
+                    <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left;">Error Message</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for execution in executions %}
+                <tr>
+                    <td style="padding: 12px; border: 1px solid #dee2e6;">{{ execution.started_at }}</td>
+                    <td style="padding: 12px; border: 1px solid #dee2e6;">{{ execution.completed_at|default:"Running..." }}</td>
+                    <td style="padding: 12px; border: 1px solid #dee2e6;">
+                        <span style="padding: 4px 8px; border-radius: 4px; color: white; 
+                                     background: {% if execution.status == 'success' %}#28a745{% elif execution.status == 'failed' %}#dc3545{% else %}#ffc107{% endif %};">
+                            {{ execution.get_status_display }}
+                        </span>
+                    </td>
+                    <td style="padding: 12px; border: 1px solid #dee2e6;">
+                        {% if execution.completed_at and execution.started_at %}
+                            {{ execution.completed_at|timesince:execution.started_at }}
+                        {% elif execution.status == 'running' %}
+                            Running...
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </td>
+                    <td style="padding: 12px; border: 1px solid #dee2e6;">
+                        {{ execution.error_message|default:"" }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <div style="text-align: center; padding: 40px; color: #6c757d;">
+            <h3>No Executions Found</h3>
+            <p>This workflow has not been executed yet.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
